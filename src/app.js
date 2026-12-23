@@ -12,7 +12,9 @@ function restoreImages(attempts,questions){
  const bank=new Map(questions.map(q=>[q.id,q]));
  for(const a of attempts)for(const q of a.questions||[]){
   const source=bank.get(q.id);
-  if(!q.paperRef||!source)continue;
+  if(!q.paperRef)continue;
+  // A historical snapshot may refer to a disabled question outside the live catalogue.
+  if(!source){if(!q.paperImages)q.diagramsPending=true;continue;}
   if(source.sourceText==='text-v1'&&q.sourceText!=='text-v1'){
    q.prompt=source.prompt;q.options=source.options;q.sourceText=source.sourceText;
   }
