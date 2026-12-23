@@ -51,9 +51,12 @@ export function catalogue(qs,ui,exam){
  for(const q of qs){const s=subjectOf(q);counts.set(s,(counts.get(s)||0)+1);}
  if(!subjects.includes(ui.subject)&&!counts.has(ui.subject))ui.subject='';
  const pool=qs.filter(q=>(!ui.subject||subjectOf(q)===ui.subject)&&(!ui.year||paperMeta(q).year===ui.year));
+ const demoRows=pool.filter(q=>q.sourceBatch==='chsl-2025-demo-01');
+ const demoPaper=ui.tab==='papers'&&!ui.subject&&demoRows.length===50;
  const groups=new Map();
  const chapter=ui.tab==='chapters';
  for(const q of pool){
+  if(demoPaper&&q.sourceBatch==='chsl-2025-demo-01')continue;
   const {year,tier,date,shift}=paperMeta(q),kind=kinds(q),sub=subjectOf(q);
   const key=JSON.stringify(chapter?[q.exam,sub,q.chapter]:[q.exam,year,date,shift,tier,kind]);
   if(!groups.has(key)){
@@ -66,13 +69,20 @@ export function catalogue(qs,ui,exam){
   groups.get(key).questions.push(q);
  }
  const list=[...groups.values()].sort((a,b)=>a.sort.localeCompare(b.sort,'en',{numeric:true}));
+ if(demoPaper){
+  const base=pool.filter(q=>q.exam==='SSC CHSL'&&q.date==='2025-11-12'&&String(q.shift)==='2'&&q.kind==='PYQ'&&['Maths','Reasoning'].includes(subjectOf(q)));
+  const paper=[...demoRows,...base].sort((a,b)=>a.num-b.num);
+  if(paper.length===100&&paper.every((q,i)=>Number(q.num)===i+1&&subjectOf(q)===['English','Reasoning','Maths','General Awareness'][Math.floor(i/25)])){
+   list.unshift({key:'chsl-demo-01',title:'SSC CHSL 2025 · Full-length demo',subtitle:'Tier 1 · 50 PYQs + 50 practice questions',date:'',minutes:60,questions:paper});
+  }else list.push({key:'chsl-demo-practice',title:'SSC CHSL 2025 · Practice',subtitle:'English and General Awareness',date:'',questions:demoRows});
+ }
  const mixed=ui.tab==='mixed';
  const selected=mixed?{title:(ui.subject||'All subjects')+' · Mixed',questions:pool}:list.find(row=>row.key===ui.pick)||list[0];
  ui.pick=selected?.key||'';
  const sizes=[5,10,15,20,25,50,100].filter(n=>n<pool.length).concat(pool.length);
  if(!sizes.includes(ui.count))ui.count=Math.min(25,pool.length);
  const size=mixed?ui.count:selected?.questions.length||0;
- if(!ui.minutes)ui.minutes=Math.min(360,Math.max(1,size));
+ if(!ui.minutes)ui.minutes=selected?.minutes||Math.min(360,Math.max(1,size));
  return {years,counts,pool,list,selected,size,sizes};
 }
 export function mix(pool,count){
