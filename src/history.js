@@ -25,8 +25,11 @@ export function recoverAttempts(cloudRows,checkpoints,bank){
   // Prefer full cloud snapshots; local checkpoints retain only the option order.
   const questions=refs.map((ref,i)=>{
    const previous=existing?.questions[i]?.id===ref.id?existing.questions[i]:null;
-   const source=previous||bank.get(ref.id);
-   if(!source||!Array.isArray(ref.optionOrder)||Array.isArray(previous?.optionOrder))return source;
+   if(!Array.isArray(ref.optionOrder))return previous||bank.get(ref.id);
+   if(Array.isArray(previous?.optionOrder))return previous;
+   // A checkpoint's option order always refers to the canonical bank options.
+   const source=bank.get(ref.id)||previous;
+   if(!source)return source;
    const count=source.options?.length||0,order=ref.optionOrder;
    if(order.length!==count||new Set(order).size!==count||
       !order.every(index=>Number.isInteger(index)&&index>=0&&index<count))return source;
