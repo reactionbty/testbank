@@ -16,6 +16,21 @@ export function database(db,allowed=true){
    const {ids}=JSON.parse(init.body);
    return Response.json(Object.fromEntries(db.questions.filter(q=>ids.includes(q.id)).map(q=>[q.id,q.paperImages])));
   }
+  if(pathname.endsWith('/tb_test_completions')){
+   db.completedTests??=[];
+   if(init.method==='POST'){
+    const row=JSON.parse(init.body);
+    const i=db.completedTests.findIndex(x=>x.user_id===row.user_id&&x.test_key===row.test_key);
+    db.completedTests[i<0?db.completedTests.length:i]=row;
+    return new Response(null,{status:204});
+   }
+   if(init.method==='DELETE'){
+    const key=searchParams.get('test_key')?.replace(/^eq\\./,'');
+    db.completedTests=db.completedTests.filter(x=>x.test_key!==key);
+    return new Response(null,{status:204});
+   }
+   return Response.json(db.completedTests);
+  }
   const rows=db[pathname.split('tb_')[1]];
   if(init.method==='POST'){
    for(const {user_id,id,data} of JSON.parse(init.body)){
