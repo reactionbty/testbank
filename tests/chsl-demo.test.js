@@ -8,7 +8,7 @@ test('CHSL demo is timed, scored, and distinct from the original shift',()=>{
  const m=catalogue(rows,ui,'SSC CHSL');
  assert.equal(m.size,100);assert.equal(ui.minutes,60);assert.equal(m.list[1].questions.length,50);
  const a=makeAttempt(m.selected.questions,{mode:'exam',minutes:ui.minutes,positive:2,negative:0.5});
- assert.equal(a.deadline-a.started,3600000);a.answers.fill(1);assert.equal(scoreAttempt(a).score,200);
+ assert.equal(a.deadline-a.started,3600000);a.answers=a.questions.map(q=>q.correct);assert.equal(scoreAttempt(a).score,200);
  assert.equal(catalogue(rows,{...ui,subject:'English'},'SSC CHSL').size,25);
  assert.equal(catalogue(rows.slice(0,99),{...ui},'SSC CHSL').list.some(t=>t.key==='chsl-demo-01'),false);
 });
