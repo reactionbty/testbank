@@ -94,7 +94,33 @@ export function scoreAttempt(attempt) {
   });
   return {correct,wrong,blank,score:Math.round((correct*attempt.positive-wrong*attempt.negative)*100)/100};
 }
-export function makeAttempt(questions, settings) {
+function shuffleQuestionOptions(question, random=Math.random) {
+  const count=Array.isArray(question.options)?question.options.length:0;
+  const snapshot=structuredClone(question);
+  if(count<2)return snapshot;
+  const order=Array.from({length:count},(_,i)=>i);
+  for(let i=count-1;i>0;i--){
+    const value=Number(random());
+    const j=Math.max(0,Math.min(i,Math.floor((Number.isFinite(value)?value:0)*(i+1))));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  const previous=Array.isArray(question.optionOrder)&&question.optionOrder.length===count&&
+    question.optionOrder.every(index=>Number.isInteger(index)&&index>=0&&index<count)&&
+    new Set(question.optionOrder).size===count
+      ?question.optionOrder:Array.from({length:count},(_,i)=>i);
+  snapshot.options=order.map(index=>question.options[index]);
+  if(Number.isInteger(question.correct)&&question.correct>=0&&question.correct<count){
+    snapshot.correct=order.indexOf(question.correct);
+  }
+  if(Array.isArray(question.hi?.options)&&question.hi.options.length===count){
+    snapshot.hi={...snapshot.hi,options:order.map(index=>question.hi.options[index])};
+  }
+  // Map the displayed options back to the original paper-image positions.
+  snapshot.optionOrder=order.map(index=>previous[index]);
+  return snapshot;
+}
+
+export function makeAttempt(questions, settings, random=Math.random) {
   if(!questions.length) throw Error('Choose at least one question.');
   const now=Date.now();
   let ordered=[...questions],sections=null;
@@ -108,7 +134,7 @@ export function makeAttempt(questions, settings) {
     }
   }
   return {id:uid(),title:settings.title,mode:settings.mode,positive:settings.positive,negative:settings.negative,
-    questions:structuredClone(ordered),answers:Array(ordered.length).fill(null),marked:Array(ordered.length).fill(false),
+    questions:ordered.map(q=>shuffleQuestionOptions(q,random)),answers:Array(ordered.length).fill(null),marked:Array(ordered.length).fill(false),
     times:Array(ordered.length).fill(0),...(sections?{sections,sectionIndex:0}:{}),
     index:0,started:now,deadline:settings.mode==='exam'?now+(sections?settings.sectionMinutes:settings.minutes)*60000:null,status:'active',updated_at:stamp()};
 }
