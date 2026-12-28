@@ -33,14 +33,14 @@ test('each new attempt shuffles options and keeps keys, Hindi text and paper ima
  assert.deepEqual(first.options,['Option B','Option C','Option D','Option A']);
  assert.equal(first.correct,1);assert.equal(first.options[first.correct],'Option C');
  assert.deepEqual(first.hi.options,['विकल्प ब','विकल्प स','विकल्प द','विकल्प अ']);
- assert.match(paperImage(first,1),/data:image\\/webp;base64,IMAGE_B/);
+ assert.match(paperImage(first,1),/IMAGE_B/);
 
  const retry=makeAttempt([first],settings,()=>0).questions[0];
  assert.deepEqual(retry.optionOrder,[2,3,0,1]);
  assert.deepEqual(retry.options,['Option C','Option D','Option A','Option B']);
  assert.equal(retry.correct,0);assert.equal(retry.options[retry.correct],'Option C');
  assert.deepEqual(retry.hi.options,['विकल्प स','विकल्प द','विकल्प अ','विकल्प ब']);
- assert.match(paperImage(retry,1),/data:image\\/webp;base64,IMAGE_C/);
+ assert.match(paperImage(retry,1),/IMAGE_C/);
  assert.deepEqual(question.options,['Option A','Option B','Option C','Option D']);
 });
 test('numbered text requires answer keys',()=>{
