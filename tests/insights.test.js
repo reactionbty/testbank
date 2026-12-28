@@ -23,7 +23,7 @@ test('manual section advance resets its deadline',()=>{
  assert.equal(a.index,a.sections[1].start);
 });
 test('analytics, notebook and smart filters use answer history',()=>{
- const a=attempt();a.status='completed';a.completed=Date.now();a.answers[0]=qs[0].correct;a.answers[1]=0;a.times[1]=65000;
+ const a=attempt();a.status='completed';a.completed=Date.now();a.answers[0]=a.questions[0].correct;a.answers[1]=(a.questions[1].correct+1)%4;a.times[1]=65000;
  const s=summary(a);assert.equal(s.correct,1);assert.equal(s.wrong,1);assert.equal(s.accuracy,50);assert.equal(s.lost,.5);
  assert.equal(breakdown(a,'subject').length,4);
  const rows=notebook([a],qs);assert.equal(rows[1].wrong,1);assert.equal(rows[1].slow,1);
@@ -33,7 +33,7 @@ test('analytics, notebook and smart filters use answer history',()=>{
  assert.equal(dayKey(a.completed),dayKey(Date.now()));
 });
 test('result views render legacy and new attempts safely',()=>{
- const a=attempt();a.status='completed';a.answers[0]=qs[0].correct;
+ const a=attempt();a.status='completed';a.answers[0]=a.questions[0].correct;
  assert.match(resultPanel(a),/Subject breakdown/);assert.match(reviewRows(a,'en',()=>false),/Correct answer/);
  assert.match(progressPanel([a]),/Recent accuracy/);
 });
