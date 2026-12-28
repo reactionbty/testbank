@@ -93,6 +93,23 @@ export async function read(table){
   if(page.length<limit)return rows;
  }
 }
+export async function readTestCompletions(){
+ const rows=await request('/rest/v1/tb_test_completions?select=test_key,completed_at&order=completed_at.desc',{token:await access()});
+ return rows||[];
+}
+export async function setTestCompletion(testKey,completed){
+ const token=await access(),userId=currentUser().id;
+ if(completed){
+  await request('/rest/v1/tb_test_completions?on_conflict=user_id,test_key',{
+   token,method:'POST',body:{user_id:userId,test_key:testKey,completed_at:new Date().toISOString()},
+   headers:{Prefer:'resolution=merge-duplicates,return=minimal'}
+  });
+ }else{
+  await request('/rest/v1/tb_test_completions?user_id=eq.'+encodeURIComponent(userId)+'&test_key=eq.'+encodeURIComponent(testKey),{
+   token,method:'DELETE',headers:{Prefer:'return=minimal'}
+  });
+ }
+}
 export async function write(table,items){
  const token=await access();
  if(table==='tb_questions'&&items.some(q=>q.diagramsPending))
