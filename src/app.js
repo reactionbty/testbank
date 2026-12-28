@@ -1,10 +1,10 @@
 import {scopedQuestions,scopedAttempts,examOptions,examKey} from './scope.js';
 import {stamp,escapeHTML as esc,signature,validateImport,groupQuestions,makeAttempt} from './core.js?v=14';
 import {buildFullTest} from './catalog.js';
-import * as cloud from './cloud.js?v=22';
+import * as cloud from './cloud.js?v=23';
 import {nextSection,advanceClock,notebook,progress} from './insights.js';
 import {progressPanel,resultPanel,notebookPanel} from './study-ui.js?v=29';
-import * as portal from './portal.js?v=29';
+import * as portal from './portal.js?v=30';
 import {attemptCheckpoint,recoverAttempts,touchAttempt} from './history.js';
 const root=document.querySelector('#app');
 try{localStorage.removeItem('testbank.session.v1');}catch{}
@@ -25,10 +25,12 @@ async function boot(){
  root.innerHTML='<main class="gate" role="status">Opening your workspace…</main>';
  try{
   await cloud.authorize();
-  const [questions,attempts]=await Promise.all([cloud.read('tb_questions'),cloud.read('tb_attempts')]);
+  const [questions,attempts,completedTests]=await Promise.all([
+   cloud.read('tb_questions'),cloud.read('tb_attempts'),cloud.readTestCompletions()
+  ]);
   questions.sort((a,b)=>(a.num||0)-(b.num||0));
   restoreImages(attempts,questions);
-  mount(cloud.currentUser(),{questions,attempts});
+  mount(cloud.currentUser(),{questions,attempts,completedTests});
  }catch(err){login(err.message);}
 }
 function login(error=''){
@@ -69,6 +71,7 @@ function mount(user,state){
  }catch{}
 
 let managedSelection=new Set(), reviewOnly=false, bankExpanded=false;
+const completionBusy=new Set();
 let listPage=0, notebookTab='wrong', timing=null, lastCheckpoint=0;
 let historyFilter='all',historyPage=0;
 const prefs=()=>state.prefs||{lang:'en',goal:25};
@@ -224,15 +227,15 @@ function top(){
 function home(){const warning='';
  const qs=questions();
  model=portal.catalogue(qs,ui,targetExam());
- return portal.testsPage({qs,done:done(),live:liveAttempts()[0],ui,model,exam:targetExam(),saved,warning});
+ return portal.testsPage({qs,done:done(),live:liveAttempts()[0],ui,model,exam:targetExam(),saved,warning,completedTests:state.completedTests||[]});
 }
 function selectTest(index){
  const row=model.list[index];if(!row)return;
  const list=document.querySelector('#list');
  const old=list.querySelector('.item.on'),next=list.children[index];
  if(!next||old===next)return;
- if(old){old.classList.remove('on');old.setAttribute('aria-pressed','false');}
- next.classList.add('on');next.setAttribute('aria-pressed','true');
+ if(old){old.classList.remove('on');old.querySelector('.item-main')?.setAttribute('aria-pressed','false');}
+ next.classList.add('on');next.querySelector('.item-main')?.setAttribute('aria-pressed','true');
  model.selected=row;model.size=row.questions.length;
  ui.pick=row.key;ui.minutes=row.minutes||Math.min(360,model.size);
  refreshSetup();
@@ -646,6 +649,26 @@ document.addEventListener('click',async e=>{
   const input=document.querySelector('#find-test');input.value='';filterTests(input);input.focus();break;
  }
  case 'choose':selectTest(Number(args[0]));break;
+ case 'toggle-completion':{
+  const row=model?.list?.[Number(args[0])];if(!row)break;
+  const key=row.key;if(completionBusy.has(key))break;
+  completionBusy.add(key);
+  const records=state.completedTests||[];
+  const existing=records.find(item=>item.test_key===key);
+  const nextDone=!existing;
+  state.completedTests=nextDone
+   ?[...records,{test_key:key,completed_at:new Date().toISOString()}]
+   :records.filter(item=>item.test_key!==key);
+  render();
+  try{
+   await cloud.setTestCompletion(key,nextDone);
+   toast(nextDone?'Marked as completed. Synced to your account.':'Completion mark removed and synced.');
+  }catch(err){
+   state.completedTests=nextDone?records:records.filter(item=>item.test_key!==key);
+   render();toast('Could not sync this change. '+(err.message||'Please retry.'));
+  }finally{completionBusy.delete(key);}
+  break;
+ }
  case 'mode':ui.mode=args[0];refreshSetup();break;
  case 'minutes':setMinutes(ui.minutes+Number(args[0]));break;
  case 'begin':{

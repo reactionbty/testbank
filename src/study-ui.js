@@ -1,5 +1,5 @@
 import {renderMathText} from './math.js?v=26';
-import {paperImage,subjectOf} from './portal.js?v=29';
+import {paperImage,subjectOf} from './portal.js?v=30';
 import {escapeHTML as esc} from './core.js';
 import {summary,breakdown,progress,duration,localized} from './insights.js';
 const button=(label,action,cls='secondary')=>`<button class="btn ${cls}" data-action="${esc(action)}">${esc(label)}</button>`;

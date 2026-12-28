@@ -15,12 +15,17 @@ test('private app renders and completes a practice session',async()=>{
  const interval=globalThis.setInterval;globalThis.setInterval=()=>0;
  try{
   await import('../src/app.js');
+  const click=async action=>handlers.click({target:{closest:()=>({dataset:{action}})}});
   assert.match(element('#app').innerHTML,/Overview/);
+  assert.match(element('#app').innerHTML,/completion-toggle/);
+  await click('toggle-completion:0');await new Promise(setImmediate);
+  assert.equal(db.completedTests.length,1);
+  await click('toggle-completion:0');await new Promise(setImmediate);
+  assert.equal(db.completedTests.length,0);
   location.hash='#full';win.hashchange();assert.match(element('#app').innerHTML,/Sectional PYQs/);assert.doesNotMatch(element('#app').innerHTML,/Full PYQ/);assert.match(element('#app').innerHTML,/pyq-year/);
   location.hash='#sectional';win.hashchange();assert.match(element('#app').innerHTML,/pyq-subject/);assert.match(element('#app').innerHTML,/Sectional/);
   location.hash='#shifts';win.hashchange();assert.match(element('#app').innerHTML,/PYQ tests/);
   location.hash='#custom';win.hashchange();assert.match(element('#app').innerHTML,/Sectional PYQs/);assert.doesNotMatch(element('#app').innerHTML,/Custom test/);
-  const click=async action=>handlers.click({target:{closest:()=>({dataset:{action}})}});
   await click('group:shift:0:practice');assert.match(element('#overlay').innerHTML,/Test settings/);
   const NativeFormData=globalThis.FormData;
   globalThis.FormData=class{constructor(){this.data=new Map(Object.entries({title:'Sample',mode:'practice',minutes:'30',positive:'2',negative:'.5',sectionMinutes:'0'}));}get(k){return this.data.get(k);}has(k){return this.data.has(k);}};

@@ -116,7 +116,7 @@ export function dock(ui,model){
  return `<div><b>${esc(model.selected.title)}</b><small>${quantity(model.size)} · ${mode(ui)}</small></div>${button('Set up '+ic('arrow'),'show-sheet','primary')}`;
 }
 const idKey=qs=>qs.map(q=>q.id).sort().join(',');
-export function testsPage({qs,done,live,ui,model,exam,saved,warning=''}){
+export function testsPage({qs,done,live,ui,model,exam,saved,warning='',completedTests=[]}){
  const {list,years,pool,counts,sizes,size}=model;
  const seen=new Set();
  for(const a of done)a.questions.forEach((q,i)=>{if(a.answers[i]!=null)seen.add(q.id);});
@@ -134,12 +134,20 @@ export function testsPage({qs,done,live,ui,model,exam,saved,warning=''}){
   const badge=isDate?`<span>${esc(dateText(t.date).split(' ')[1])}</span>${Number(t.date.slice(-2))}`:ic(ui.tab==='chapters'?'book':'pen',21);
   const title=isDate?parts(!exam&&t.questions[0].exam,dateText(t.date,true)):t.title;
   const partial=t.questions[0].kind==='PYQ'&&ui.tab==='papers'&&t.questions.length<25;
-  return button(`<span class="date">${badge}</span><span>${esc(title)}<small>${esc(parts(t.subtitle,partial&&'Partial',last&&scoreAttempt(last).score+'/'+marks(last.questions.length,last.positive)+' marks'))}</small></span><span class="qty">${t.questions.length} Qs</span><span class="radio"></span>`,'choose:'+i,'item '+(chosen?'on':''),`aria-pressed="${chosen}"`);
+  const completed=completedTests.some(item=>item.test_key===t.key);
+  return `<div class="item ${chosen?'on':''}" data-test-index="${i}">
+   <button class="item-main" data-action="choose:${i}" aria-pressed="${chosen}">
+    <span class="date">${badge}</span><span>${esc(title)}<small>${esc(parts(t.subtitle,partial&&'Partial',last&&scoreAttempt(last).score+'/'+marks(last.questions.length,last.positive)+' marks'))}</small></span><span class="qty">${t.questions.length} Qs</span>
+   </button>
+   <button class="completion-toggle ${completed?'is-complete':''}" data-action="toggle-completion:${i}" aria-label="${completed?'Unmark':'Mark'} ${esc(title)} as completed" aria-pressed="${completed}" title="${completed?'Completed — click to undo':'Mark this test as completed'}">
+    <span class="completion-ring">${completed?ic('check',16):''}</span>
+   </button>
+  </div>`;
  }).join('');
  const options=['',...subjects,...extra];
  return `<main class="wrap tests" aria-label="Tests overview">${warning}<section class="hero" aria-label="Overview">${art}
  <div class="eyebrow">PERSONAL TEST BANK</div><h1>${esc(exam||'All exams')}</h1>
- <div class="meta">${[['book',4+extra.length+' subjects'],['tests',quantity(qs.length)],['history',done.length+' completed']].map(([k,v])=>`<span>${ic(k,17)}${v}</span>`).join('')}</div>
+ <div class="meta">${[['book',4+extra.length+' subjects'],['tests',quantity(qs.length)],['history',completedTests.length+' marked complete']].map(([k,v])=>`<span>${ic(k,17)}${v}</span>`).join('')}</div>
  <div class="coverage"><div class="track"><div style="width:${percent}%"></div></div><small>${n} of ${qs.length} attempted${n?` · <strong>${percent}%</strong>`:''}</small></div></section>
  ${live?`<div class="between notice"><div><b>${esc(live.title)}</b><small>${live.answers.filter(x=>x!=null).length} of ${live.questions.length} answered · ${live.deadline?'Timer running':live.paused?'Paused':'In progress'}</small></div>${button('Resume '+ic('arrow'),'resume:'+live.id,'primary')}</div>`:''}
  <div class="subjects" id="pyq-subject" role="group" aria-label="Sectional PYQs">${options.map((s,k)=>button(`<span class="symbol">${ic(['grid','math','reason','book','globe'][k]||'book',21)}</span><span>${esc(s||'All subjects')}<small>${quantity(k?counts.get(s)||0:qs.length)}</small></span>`,'subject:'+k,'subject '+(ui.subject===s?'on':''),`aria-pressed="${ui.subject===s}"`)).join('')}</div>
