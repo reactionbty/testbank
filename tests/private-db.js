@@ -25,7 +25,7 @@ export function database(db,allowed=true){
     return new Response(null,{status:204});
    }
    if(init.method==='DELETE'){
-    const key=searchParams.get('test_key')?.replace(/^eq\\./,'');
+    const key=searchParams.get('test_key')?.replace(/^eq\./,'');
     db.completedTests=db.completedTests.filter(x=>x.test_key!==key);
     return new Response(null,{status:204});
    }
