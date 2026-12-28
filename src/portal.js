@@ -176,7 +176,8 @@ function promptText(value,math=false){
  return render(lead)+'<table class="number-grid" aria-label="Number grid"><tbody>'+rows.map(row=>'<tr>'+row.split(' | ').map(cell=>'<td>'+esc(cell)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 }
 export function paperImage(q,n,zoom=false){
- const src=q.paperImages?.[n];
+ const optionImageIndex=n&&Number.isInteger(q.optionOrder?.[n-1])?q.optionOrder[n-1]+1:n;
+ const src=q.paperImages?.[optionImageIndex];
  const text=n?q.options[n-1]:q.prompt;
  const math=subjectOf(q)==='Maths';
  if(!src)return n?(math?renderMathText(text):esc(text)):promptText(text,math);

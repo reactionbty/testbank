@@ -11,7 +11,9 @@ export function historyView(attempts,filter='all',page=0,pageSize=25){
  page=Math.min(pages-1,Math.max(0,page));
  return {counts,rows:filtered.slice(page*pageSize,(page+1)*pageSize),page,pages,total:filtered.length};
 }
-export const attemptCheckpoint=rows=>rows.map(a=>({...a,questions:a.questions.map(q=>q.id)}));
+export const attemptCheckpoint=rows=>rows.map(a=>({...a,questions:a.questions.map(q=>
+  Array.isArray(q.optionOrder)?{id:q.id,optionOrder:[...q.optionOrder]}:q.id
+)}));
 const newer=(a,b)=>Date.parse(a.updated_at)>Date.parse(b.updated_at);
 export function recoverAttempts(cloudRows,checkpoints,bank){
  const rows=new Map(cloudRows.map(a=>[a.id,a]));
@@ -19,9 +21,27 @@ export function recoverAttempts(cloudRows,checkpoints,bank){
   if(!/^[0-9a-f-]{36}$/i.test(row.id)||!row.questions?.length)continue;
   const existing=rows.get(row.id);
   if(existing&&(!newer(row,existing)||existing.deleted||existing.status==='completed'&&row.status==='active'&&!row.deleted))continue;
-  const ids=row.questions.map(q=>q.id||q);
-  // Prefer existing question snapshots over editable bank questions.
-  const questions=ids.map((id,i)=>existing?.questions[i]?.id===id?existing.questions[i]:bank.get(id));
+  const refs=row.questions.map(q=>q&&typeof q==='object'?q:{id:q});
+  // Prefer full cloud snapshots; local checkpoints retain only the option order.
+  const questions=refs.map((ref,i)=>{
+   const previous=existing?.questions[i]?.id===ref.id?existing.questions[i]:null;
+   if(!Array.isArray(ref.optionOrder))return previous||bank.get(ref.id);
+   if(Array.isArray(previous?.optionOrder))return previous;
+   // A checkpoint's option order always refers to the canonical bank options.
+   const source=bank.get(ref.id)||previous;
+   if(!source)return source;
+   const count=source.options?.length||0,order=ref.optionOrder;
+   if(order.length!==count||new Set(order).size!==count||
+      !order.every(index=>Number.isInteger(index)&&index>=0&&index<count))return source;
+   const snapshot=structuredClone(source);
+   snapshot.options=order.map(index=>source.options[index]);
+   if(Number.isInteger(source.correct))snapshot.correct=order.indexOf(source.correct);
+   if(Array.isArray(source.hi?.options)&&source.hi.options.length===count){
+    snapshot.hi={...source.hi,options:order.map(index=>source.hi.options[index])};
+   }
+   snapshot.optionOrder=[...order];
+   return snapshot;
+  });
   if(!questions.every(Boolean))continue;
   rows.set(row.id,{...row,questions,updated_at:row.updated_at||new Date().toISOString()});
  }
